@@ -10,9 +10,17 @@ use Illuminate\Http\Request;
 
 class LeadController extends Controller
 {
+    private function userIsAdmin()
+    {
+        return auth()->user()->isAdmin();
+    }
+
     public function index(Request $request)
     {
         $leads = Lead::with(['contact', 'company', 'user'])
+            ->when(! $this->userIsAdmin(), function ($q) {
+                $q->where('assigned_user_id', auth()->id());
+            })
             ->when($request->search, function ($q) use ($request) {
                 $q->where('title', 'like', "%{$request->search}%");
             })
@@ -29,7 +37,12 @@ class LeadController extends Controller
 
     public function create(Request $request)
     {
-        $contacts = Contact::with('company')->orderBy('first_name')->get();
+        $contacts = Contact::with('company')
+            ->when(! $this->userIsAdmin(), function ($q) {
+                $q->where('assigned_user_id', auth()->id());
+            })
+            ->orderBy('first_name')->get();
+
         $companies = Company::orderBy('name')->get();
         $users = User::where('is_active', true)->orderBy('name')->get();
         $selectedContact = $request->contact_id ? Contact::find($request->contact_id) : null;
@@ -48,8 +61,13 @@ class LeadController extends Controller
             'status' => 'required|in:abierto,ganado,perdido',
             'expected_close_date' => 'nullable|date',
             'notes' => 'nullable|string',
-            'assigned_user_id' => 'nullable|exists:users,id',
         ]);
+
+        if ($this->userIsAdmin() && $request->assigned_user_id) {
+            $data['assigned_user_id'] = $request->assigned_user_id;
+        } else {
+            $data['assigned_user_id'] = auth()->id();
+        }
 
         Lead::create($data);
 
@@ -58,6 +76,10 @@ class LeadController extends Controller
 
     public function show(Lead $lead)
     {
+        if (! $this->userIsAdmin() && $lead->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a este lead.');
+        }
+
         $lead->load(['contact', 'company', 'user', 'activities']);
 
         return view('leads.show', compact('lead'));
@@ -65,7 +87,16 @@ class LeadController extends Controller
 
     public function edit(Lead $lead)
     {
-        $contacts = Contact::with('company')->orderBy('first_name')->get();
+        if (! $this->userIsAdmin() && $lead->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a este lead.');
+        }
+
+        $contacts = Contact::with('company')
+            ->when(! $this->userIsAdmin(), function ($q) {
+                $q->where('assigned_user_id', auth()->id());
+            })
+            ->orderBy('first_name')->get();
+
         $companies = Company::orderBy('name')->get();
         $users = User::where('is_active', true)->orderBy('name')->get();
 
@@ -74,6 +105,10 @@ class LeadController extends Controller
 
     public function update(Request $request, Lead $lead)
     {
+        if (! $this->userIsAdmin() && $lead->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a este lead.');
+        }
+
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'contact_id' => 'required|exists:contacts,id',
@@ -83,8 +118,11 @@ class LeadController extends Controller
             'status' => 'required|in:abierto,ganado,perdido',
             'expected_close_date' => 'nullable|date',
             'notes' => 'nullable|string',
-            'assigned_user_id' => 'nullable|exists:users,id',
         ]);
+
+        if ($this->userIsAdmin() && $request->assigned_user_id) {
+            $data['assigned_user_id'] = $request->assigned_user_id;
+        }
 
         $lead->update($data);
 
@@ -93,6 +131,10 @@ class LeadController extends Controller
 
     public function destroy(Lead $lead)
     {
+        if (! $this->userIsAdmin() && $lead->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a este lead.');
+        }
+
         $lead->delete();
 
         return back()->with('success', 'Lead eliminado correctamente');

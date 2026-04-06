@@ -69,6 +69,7 @@
                         <label class="form-label">Notas</label>
                         <textarea name="notes" class="form-control" rows="3">{{ old('notes', $lead->notes) }}</textarea>
                     </div>
+                    @if(Auth::user()->isAdmin())
                     <div class="mb-3">
                         <label class="form-label">Asignar a usuario</label>
                         <select name="assigned_user_id" class="form-select">
@@ -78,6 +79,7 @@
                             @endforeach
                         </select>
                     </div>
+                    @endif
                     <button type="submit" class="btn btn-primary">Actualizar</button>
                     <a href="{{ route('leads.index') }}" class="btn btn-secondary">Cancelar</a>
                 </form>

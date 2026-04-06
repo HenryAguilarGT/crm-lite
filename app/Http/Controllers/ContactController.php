@@ -9,9 +9,17 @@ use Illuminate\Http\Request;
 
 class ContactController extends Controller
 {
+    private function userIsAdmin()
+    {
+        return auth()->user()->isAdmin();
+    }
+
     public function index(Request $request)
     {
         $contacts = Contact::with(['company', 'user'])
+            ->when(! $this->userIsAdmin(), function ($q) {
+                $q->where('assigned_user_id', auth()->id());
+            })
             ->when($request->search, function ($q) use ($request) {
                 $q->where('first_name', 'like', "%{$request->search}%")
                     ->orWhere('last_name', 'like', "%{$request->search}%")
@@ -48,8 +56,13 @@ class ContactController extends Controller
             'status' => 'required|in:nuevo,activo,inactivo',
             'notes' => 'nullable|string',
             'company_id' => 'nullable|exists:companies,id',
-            'assigned_user_id' => 'nullable|exists:users,id',
         ]);
+
+        if ($this->userIsAdmin() && $request->assigned_user_id) {
+            $data['assigned_user_id'] = $request->assigned_user_id;
+        } else {
+            $data['assigned_user_id'] = auth()->id();
+        }
 
         Contact::create($data);
 
@@ -58,6 +71,10 @@ class ContactController extends Controller
 
     public function show(Contact $contact)
     {
+        if (! $this->userIsAdmin() && $contact->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a este contacto.');
+        }
+
         $contact->load(['company', 'user', 'leads', 'activities']);
 
         return view('contacts.show', compact('contact'));
@@ -65,6 +82,10 @@ class ContactController extends Controller
 
     public function edit(Contact $contact)
     {
+        if (! $this->userIsAdmin() && $contact->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a este contacto.');
+        }
+
         $companies = Company::orderBy('name')->get();
         $users = User::where('is_active', true)->orderBy('name')->get();
 
@@ -73,6 +94,10 @@ class ContactController extends Controller
 
     public function update(Request $request, Contact $contact)
     {
+        if (! $this->userIsAdmin() && $contact->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a este contacto.');
+        }
+
         $data = $request->validate([
             'first_name' => 'required|string|max:255',
             'last_name' => 'nullable|string|max:255',
@@ -83,8 +108,11 @@ class ContactController extends Controller
             'status' => 'required|in:nuevo,activo,inactivo',
             'notes' => 'nullable|string',
             'company_id' => 'nullable|exists:companies,id',
-            'assigned_user_id' => 'nullable|exists:users,id',
         ]);
+
+        if ($this->userIsAdmin() && $request->assigned_user_id) {
+            $data['assigned_user_id'] = $request->assigned_user_id;
+        }
 
         $contact->update($data);
 
@@ -93,6 +121,10 @@ class ContactController extends Controller
 
     public function destroy(Contact $contact)
     {
+        if (! $this->userIsAdmin() && $contact->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a este contacto.');
+        }
+
         $contact->delete();
 
         return back()->with('success', 'Contacto eliminado correctamente');

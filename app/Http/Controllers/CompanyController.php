@@ -8,9 +8,17 @@ use Illuminate\Http\Request;
 
 class CompanyController extends Controller
 {
+    private function userIsAdmin()
+    {
+        return auth()->user()->isAdmin();
+    }
+
     public function index(Request $request)
     {
         $companies = Company::with('user')
+            ->when(! $this->userIsAdmin(), function ($q) {
+                $q->where('assigned_user_id', auth()->id());
+            })
             ->when($request->search, function ($q) use ($request) {
                 $q->where('name', 'like', "%{$request->search}%")
                     ->orWhere('email', 'like', "%{$request->search}%")
@@ -39,8 +47,13 @@ class CompanyController extends Controller
             'website' => 'nullable|string|max:255',
             'address' => 'nullable|string',
             'notes' => 'nullable|string',
-            'assigned_user_id' => 'nullable|exists:users,id',
         ]);
+
+        if ($this->userIsAdmin() && $request->assigned_user_id) {
+            $data['assigned_user_id'] = $request->assigned_user_id;
+        } else {
+            $data['assigned_user_id'] = auth()->id();
+        }
 
         Company::create($data);
 
@@ -49,6 +62,10 @@ class CompanyController extends Controller
 
     public function show(Company $company)
     {
+        if (! $this->userIsAdmin() && $company->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a esta empresa.');
+        }
+
         $company->load(['user', 'contacts', 'leads']);
 
         return view('companies.show', compact('company'));
@@ -56,6 +73,10 @@ class CompanyController extends Controller
 
     public function edit(Company $company)
     {
+        if (! $this->userIsAdmin() && $company->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a esta empresa.');
+        }
+
         $users = User::where('is_active', true)->orderBy('name')->get();
 
         return view('companies.edit', compact('company', 'users'));
@@ -63,6 +84,10 @@ class CompanyController extends Controller
 
     public function update(Request $request, Company $company)
     {
+        if (! $this->userIsAdmin() && $company->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a esta empresa.');
+        }
+
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'industry' => 'nullable|string|max:255',
@@ -71,8 +96,11 @@ class CompanyController extends Controller
             'website' => 'nullable|string|max:255',
             'address' => 'nullable|string',
             'notes' => 'nullable|string',
-            'assigned_user_id' => 'nullable|exists:users,id',
         ]);
+
+        if ($this->userIsAdmin() && $request->assigned_user_id) {
+            $data['assigned_user_id'] = $request->assigned_user_id;
+        }
 
         $company->update($data);
 
@@ -81,6 +109,10 @@ class CompanyController extends Controller
 
     public function destroy(Company $company)
     {
+        if (! $this->userIsAdmin() && $company->assigned_user_id !== auth()->id()) {
+            abort(403, 'No tienes acceso a esta empresa.');
+        }
+
         $company->delete();
 
         return back()->with('success', 'Empresa eliminada correctamente');
