@@ -1,0 +1,76 @@
+@extends('layouts.app')
+
+@section('content')
+<div class="row">
+    <div class="col-md-6 offset-md-3">
+        <div class="card">
+            <div class="card-header">
+                <h4>Crear Contacto</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ route('contacts.store') }}">
+                    @csrf
+                    <div class="mb-3">
+                        <label class="form-label">Nombre *</label>
+                        <input type="text" name="first_name" class="form-control @error('first_name') is-invalid @enderror" value="{{ old('first_name') }}">
+                        @error('first_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Apellido</label>
+                        <input type="text" name="last_name" class="form-control" value="{{ old('last_name') }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Empresa</label>
+                        <select name="company_id" class="form-select">
+                            <option value="">-- Sin empresa --</option>
+                            @foreach($companies as $company)
+                            <option value="{{ $company->id }}">{{ $company->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" value="{{ old('email') }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Teléfono</label>
+                        <input type="text" name="phone" class="form-control" value="{{ old('phone') }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Cargo</label>
+                        <input type="text" name="job_title" class="form-control" value="{{ old('job_title') }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Fuente</label>
+                        <input type="text" name="source" class="form-control" value="{{ old('source') }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Estado *</label>
+                        <select name="status" class="form-select @error('status') is-invalid @enderror">
+                            <option value="nuevo">Nuevo</option>
+                            <option value="activo">Activo</option>
+                            <option value="inactivo">Inactivo</option>
+                        </select>
+                        @error('status') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notas</label>
+                        <textarea name="notes" class="form-control" rows="3">{{ old('notes') }}</textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Asignar a usuario</label>
+                        <select name="assigned_user_id" class="form-select">
+                            <option value="">-- Sin asignar --</option>
+                            @foreach($users as $user)
+                            <option value="{{ $user->id }}">{{ $user->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Crear</button>
+                    <a href="{{ route('contacts.index') }}" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
