@@ -26,7 +26,18 @@ class GoogleDriveService
             $this->client = new Client;
             $this->client->setClientId(config('services.google.client_id'));
             $this->client->setClientSecret(config('services.google.client_secret'));
-            $this->client->setRefreshToken(config('services.google.refresh_token'));
+
+            $accessToken = [
+                'access_token' => config('services.google.access_token'),
+                'refresh_token' => config('services.google.refresh_token'),
+                'expires_in' => 3600,
+                'created' => time(),
+            ];
+            $this->client->setAccessToken($accessToken);
+
+            if ($this->client->isAccessTokenExpired()) {
+                $this->client->fetchAccessTokenWithRefreshToken();
+            }
 
             $this->service = new Drive($this->client);
             $this->folderId = config('services.google.folder_id');
@@ -37,7 +48,7 @@ class GoogleDriveService
     {
         return ! empty(config('services.google.client_id'))
             && ! empty(config('services.google.client_secret'))
-            && ! empty(config('services.google.refresh_token'))
+            && ! empty(config('services.google.access_token'))
             && ! empty(config('services.google.folder_id'));
     }
 
@@ -57,6 +68,10 @@ class GoogleDriveService
         }
 
         try {
+            if ($this->client->isAccessTokenExpired()) {
+                $this->client->fetchAccessTokenWithRefreshToken();
+            }
+
             $fileName = $file->getClientOriginalName();
             $mimeType = $file->getMimeType();
             $fileSize = $file->getSize();
