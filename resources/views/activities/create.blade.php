@@ -2,13 +2,13 @@
 
 @section('content')
 <div class="row">
-    <div class="col-md-6 offset-md-3">
+    <div class="col-md-8 offset-md-2">
         <div class="card">
             <div class="card-header">
                 <h4>Crear Actividad</h4>
             </div>
             <div class="card-body">
-                <form method="POST" action="{{ route('activities.store') }}">
+                <form method="POST" action="{{ route('activities.store') }}" enctype="multipart/form-data">
                     @csrf
                     <div class="mb-3">
                         <label class="form-label">Tipo *</label>
@@ -39,7 +39,7 @@
                         <select name="contact_id" class="form-select">
                             <option value="">-- Sin contacto --</option>
                             @foreach($contacts as $contact)
-                            <option value="{{ $contact->id }}">{{ $contact->first_name }} {{ $contact->last_name }} {{ $contact->company ? "({$contact->company->name})" : '' }}</option>
+                            <option value="{{ $contact->id }}" {{ old('contact_id') == $contact->id ? 'selected' : '' }}>{{ $contact->first_name }} {{ $contact->last_name }} {{ $contact->company ? "({$contact->company->name})" : '' }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -48,10 +48,11 @@
                         <select name="lead_id" class="form-select">
                             <option value="">-- Sin lead --</option>
                             @foreach($leads as $lead)
-                            <option value="{{ $lead->id }}">{{ $lead->title }}</option>
+                            <option value="{{ $lead->id }}" {{ old('lead_id') == $lead->id ? 'selected' : '' }}>{{ $lead->title }}</option>
                             @endforeach
                         </select>
                     </div>
+                    @if(Auth::user()->isAdmin())
                     <div class="mb-3">
                         <label class="form-label">Asignar a usuario</label>
                         <select name="user_id" class="form-select">
@@ -60,6 +61,16 @@
                             <option value="{{ $user->id }}">{{ $user->name }}</option>
                             @endforeach
                         </select>
+                    </div>
+                    @endif
+                    <div class="mb-3">
+                        <label class="form-label">Archivos</label>
+                        <input type="file" name="files[]" class="form-control" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt">
+                        @if(!$driveService->isConfigured())
+                        <div class="alert alert-warning mt-2 mb-0">
+                            <small><strong>Integración incompleta:</strong> Contacte a su desarrollador para configurar Google Drive. Los archivos se guardarán localmente.</small>
+                        </div>
+                        @endif
                     </div>
                     <button type="submit" class="btn btn-primary">Crear</button>
                     <a href="{{ route('activities.index') }}" class="btn btn-secondary">Cancelar</a>

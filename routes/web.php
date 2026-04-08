@@ -34,6 +34,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('leads', LeadController::class);
     Route::resource('activities', ActivityController::class);
     Route::get('activities/{activity}/toggleComplete', [ActivityController::class, 'toggleComplete'])->name('activities.toggleComplete');
+    Route::get('activities/files/{file}/delete', [ActivityController::class, 'deleteFile'])->name('activities.files.delete');
+    Route::get('activities/files/{file}/download', [ActivityController::class, 'downloadFile'])->name('activities.files.download');
 });
 
 require __DIR__.'/auth.php';
