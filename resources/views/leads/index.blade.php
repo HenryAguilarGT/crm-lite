@@ -68,7 +68,7 @@
                             <td><a href="{{ route('leads.show', $lead) }}">{{ $lead->title }}</a></td>
                             <td>{{ $lead->contact?->first_name }} {{ $lead->contact?->last_name }}</td>
                             <td>{{ $lead->company?->name }}</td>
-                            <td>{{ $lead->estimated_value ? '$' . number_format($lead->estimated_value, 2) : '-' }}</td>
+                            <td>{{ $lead->estimated_value ? 'Q' . number_format($lead->estimated_value, 2) : '-' }}</td>
                             <td>{{ $lead->stage }}</td>
                             <td>
                                 <span class="badge bg-{{ $lead->status == 'ganado' ? 'success' : ($lead->status == 'perdido' ? 'danger' : 'primary') }}">
@@ -97,7 +97,7 @@
                     <p class="card-text mb-1"><strong>Empresa:</strong> {{ $lead->company->name }}</p>
                     @endif
                     @if($lead->estimated_value)
-                    <p class="card-text mb-1"><strong>Valor:</strong> ${{ number_format($lead->estimated_value, 2) }}</p>
+                    <p class="card-text mb-1"><strong>Valor:</strong> Q{{ number_format($lead->estimated_value, 2) }}</p>
                     @endif
                     <p class="card-text mb-1">
                         <span class="badge bg-{{ $lead->status == 'ganado' ? 'success' : ($lead->status == 'perdido' ? 'danger' : 'primary') }}">{{ $lead->status }}</span>

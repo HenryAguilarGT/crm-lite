@@ -76,7 +76,7 @@
     <div class="col-md-3">
         <div class="card text-center">
             <div class="card-body">
-                <h3 class="mb-0">${{ number_format($stats['total_value'], 0) }}</h3>
+                <h3 class="mb-0">Q{{ number_format($stats['total_value'], 0) }}</h3>
                 <p class="text-muted mb-0">Valor Leads Abiertos</p>
             </div>
         </div>
@@ -132,7 +132,7 @@
                         <tr>
                             <td><a href="{{ route('leads.show', $lead) }}">{{ $lead->title }}</a></td>
                             <td><span class="badge bg-{{ $lead->status == 'ganado' ? 'success' : ($lead->status == 'perdido' ? 'danger' : 'primary') }}">{{ $lead->status }}</span></td>
-                            <td>{{ $lead->estimated_value ? '$' . number_format($lead->estimated_value, 2) : '-' }}</td>
+                            <td>{{ $lead->estimated_value ? 'Q' . number_format($lead->estimated_value, 2) : '-' }}</td>
                         </tr>
                         @empty
                         <tr><td colspan="3" class="text-center">Sin leads</td></tr>

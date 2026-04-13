@@ -8,6 +8,7 @@ use App\Http\Controllers\LeadController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VisaCuotasController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -33,6 +34,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('contacts', ContactController::class);
     Route::resource('leads', LeadController::class);
     Route::resource('activities', ActivityController::class);
+    Route::resource('visacuotas', VisaCuotasController::class);
     Route::get('activities/{activity}/toggleComplete', [ActivityController::class, 'toggleComplete'])->name('activities.toggleComplete');
     Route::get('activities/files/{file}/delete', [ActivityController::class, 'deleteFile'])->name('activities.files.delete');
     Route::get('activities/files/{file}/download', [ActivityController::class, 'downloadFile'])->name('activities.files.download');

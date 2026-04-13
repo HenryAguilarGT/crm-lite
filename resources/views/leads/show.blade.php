@@ -19,7 +19,7 @@
                     <div class="col-md-6">
                         <p><strong>Contacto:</strong> <a href="{{ route('contacts.show', $lead->contact) }}">{{ $lead->contact?->first_name }} {{ $lead->contact?->last_name }}</a></p>
                         <p><strong>Empresa:</strong> {{ $lead->company?->name ?: '-' }}</p>
-                        <p><strong>Valor Estimado:</strong> {{ $lead->estimated_value ? '$' . number_format($lead->estimated_value, 2) : '-' }}</p>
+                        <p><strong>Valor Estimado:</strong> {{ $lead->estimated_value ? 'Q' . number_format($lead->estimated_value, 2) : '-' }}</p>
                         <p><strong>Fecha de Cierre:</strong> {{ $lead->expected_close_date?->format('d/m/Y') ?: '-' }}</p>
                     </div>
                     <div class="col-md-6">

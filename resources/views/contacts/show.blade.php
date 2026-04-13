@@ -56,7 +56,7 @@
                             <td><a href="{{ route('leads.show', $lead) }}">{{ $lead->title }}</a></td>
                             <td><span class="badge bg-{{ $lead->status == 'ganado' ? 'success' : ($lead->status == 'perdido' ? 'danger' : 'primary') }}">{{ $lead->status }}</span></td>
                             <td>{{ $lead->stage }}</td>
-                            <td>{{ $lead->estimated_value ? '$' . number_format($lead->estimated_value, 2) : '-' }}</td>
+                            <td>{{ $lead->estimated_value ? 'Q' . number_format($lead->estimated_value, 2) : '-' }}</td>
                         </tr>
                         @endforeach
                     </tbody>

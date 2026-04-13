@@ -51,6 +51,7 @@
                         <li class="nav-item"><a class="nav-link" href="{{ route('contacts.index') }}">Contactos</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('leads.index') }}">Leads</a></li>
                         <li class="nav-item"><a class="nav-link" href="{{ route('activities.index') }}">Actividades</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('visacuotas.index') }}">VisaCuotas</a></li>
                         @if(Auth::user()->isAdmin())
                         <li class="nav-item"><a class="nav-link" href="{{ route('settings.edit') }}">Configuración</a></li>
                         @endif
