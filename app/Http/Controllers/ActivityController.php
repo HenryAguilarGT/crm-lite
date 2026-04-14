@@ -71,6 +71,7 @@ class ActivityController extends Controller
         }
 
         $activity = Activity::create($data);
+        $driveUploadStatus = [];
 
         if ($request->hasFile('files')) {
             $driveService = new GoogleDriveService;
@@ -78,6 +79,23 @@ class ActivityController extends Controller
             foreach ($request->file('files') as $file) {
                 $result = $driveService->upload($file);
                 $localPath = $file->store('activities/'.$activity->id, 'public');
+
+                if (isset($result['success']) && $result['success'] === false) {
+                    logger()->error('Google Drive upload failed during activity store', [
+                        'file' => $file->getClientOriginalName(),
+                        'error' => $result['error'] ?? 'unknown error',
+                    ]);
+
+                    $driveUploadStatus[] = [
+                        'type' => 'danger',
+                        'message' => 'Google Drive: No se pudo subir '.$file->getClientOriginalName().'. '.$result['error'],
+                    ];
+                } else {
+                    $driveUploadStatus[] = [
+                        'type' => 'success',
+                        'message' => 'Google Drive: '.$file->getClientOriginalName().' subido correctamente.',
+                    ];
+                }
 
                 ActivityFile::create([
                     'activity_id' => $activity->id,
@@ -91,7 +109,13 @@ class ActivityController extends Controller
             }
         }
 
-        return redirect()->route('activities.index')->with('success', 'Actividad creada correctamente');
+        $redirect = redirect()->route('activities.index')->with('success', 'Actividad creada correctamente');
+
+        if (! empty($driveUploadStatus)) {
+            $redirect->with('drive_upload_status', $driveUploadStatus);
+        }
+
+        return $redirect;
     }
 
     public function show(Activity $activity)
@@ -145,12 +169,31 @@ class ActivityController extends Controller
 
         $activity->update($data);
 
+        $driveUploadStatus = [];
+
         if ($request->hasFile('files')) {
             $driveService = new GoogleDriveService;
 
             foreach ($request->file('files') as $file) {
                 $result = $driveService->upload($file);
                 $localPath = $file->store('activities/'.$activity->id, 'public');
+
+                if (isset($result['success']) && $result['success'] === false) {
+                    logger()->error('Google Drive upload failed during activity update', [
+                        'file' => $file->getClientOriginalName(),
+                        'error' => $result['error'] ?? 'unknown error',
+                    ]);
+
+                    $driveUploadStatus[] = [
+                        'type' => 'danger',
+                        'message' => 'Google Drive: No se pudo subir '.$file->getClientOriginalName().'. '.$result['error'],
+                    ];
+                } else {
+                    $driveUploadStatus[] = [
+                        'type' => 'success',
+                        'message' => 'Google Drive: '.$file->getClientOriginalName().' subido correctamente.',
+                    ];
+                }
 
                 ActivityFile::create([
                     'activity_id' => $activity->id,
@@ -164,7 +207,13 @@ class ActivityController extends Controller
             }
         }
 
-        return redirect()->route('activities.index')->with('success', 'Actividad actualizada correctamente');
+        $redirect = redirect()->route('activities.index')->with('success', 'Actividad actualizada correctamente');
+
+        if (! empty($driveUploadStatus)) {
+            $redirect->with('drive_upload_status', $driveUploadStatus);
+        }
+
+        return $redirect;
     }
 
     public function destroy(Activity $activity)

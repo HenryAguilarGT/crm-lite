@@ -18,3 +18,12 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 @endif
+
+@if(session('drive_upload_status'))
+    @foreach(session('drive_upload_status') as $status)
+        <div class="alert alert-{{ $status['type'] }} alert-dismissible fade show" role="alert">
+            {!! nl2br(e($status['message'])) !!}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endforeach
+@endif

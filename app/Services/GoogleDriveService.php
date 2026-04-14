@@ -26,6 +26,11 @@ class GoogleDriveService
             $this->client = new Client;
             $this->client->setClientId(config('services.google.client_id'));
             $this->client->setClientSecret(config('services.google.client_secret'));
+            $this->client->setScopes([
+                Drive::DRIVE_FILE,
+                Drive::DRIVE_METADATA,
+            ]);
+            $this->client->setAccessType('offline');
 
             $accessToken = [
                 'access_token' => config('services.google.access_token'),
@@ -36,11 +41,22 @@ class GoogleDriveService
             $this->client->setAccessToken($accessToken);
 
             if ($this->client->isAccessTokenExpired()) {
-                $this->client->fetchAccessTokenWithRefreshToken();
+                $refreshResult = $this->client->fetchAccessTokenWithRefreshToken();
+                if (isset($refreshResult['error'])) {
+                    logger()->error('Google Drive refresh token error', ['error' => $refreshResult]);
+                    $this->isConfigured = false;
+                }
             }
 
-            $this->service = new Drive($this->client);
-            $this->folderId = config('services.google.folder_id');
+            if ($this->isConfigured) {
+                $this->service = new Drive($this->client);
+                $this->folderId = $this->resolveFolderId(config('services.google.folder_id'));
+
+                if (! $this->folderId) {
+                    logger()->error('Google Drive folder resolution failed', ['folder' => config('services.google.folder_id')]);
+                    $this->isConfigured = false;
+                }
+            }
         }
     }
 
@@ -57,6 +73,56 @@ class GoogleDriveService
         return $this->isConfigured;
     }
 
+    private function resolveFolderId(string $folderValue): ?string
+    {
+        if (empty($folderValue)) {
+            return null;
+        }
+
+        // Try treating the value as a folder ID first when it looks like one.
+        if (preg_match('/^[a-zA-Z0-9_-]{25,}$/', $folderValue)) {
+            try {
+                $folder = $this->service->files->get($folderValue, [
+                    'fields' => 'id',
+                    'supportsAllDrives' => true,
+                ]);
+                return $folder->getId();
+            } catch (\Exception $e) {
+                // Continue and treat it as a folder name if ID lookup fails.
+            }
+        }
+
+        $safeName = str_replace("'", "\\'", $folderValue);
+        $query = "mimeType='application/vnd.google-apps.folder' and name='{$safeName}' and trashed=false";
+
+        $response = $this->service->files->listFiles([
+            'q' => $query,
+            'spaces' => 'drive',
+            'fields' => 'files(id,name)',
+            'supportsAllDrives' => true,
+        ]);
+
+        if (! empty($response->getFiles())) {
+            return $response->getFiles()[0]->getId();
+        }
+
+        try {
+            $folder = new DriveFile();
+            $folder->setName($folderValue);
+            $folder->setMimeType('application/vnd.google-apps.folder');
+
+            $created = $this->service->files->create($folder, [
+                'fields' => 'id',
+                'supportsAllDrives' => true,
+            ]);
+
+            return $created->getId();
+        } catch (\Exception $e) {
+            logger()->error('Google Drive folder create failed', ['folder' => $folderValue, 'error' => $e->getMessage()]);
+            return null;
+        }
+    }
+
     public function upload($file): array
     {
         if (! $this->isConfigured) {
@@ -69,15 +135,22 @@ class GoogleDriveService
 
         try {
             if ($this->client->isAccessTokenExpired()) {
-                $this->client->fetchAccessTokenWithRefreshToken();
+                $refreshResult = $this->client->fetchAccessTokenWithRefreshToken();
+                if (isset($refreshResult['error'])) {
+                    return [
+                        'success' => false,
+                        'error' => 'Invalid Google Drive credentials: '.json_encode($refreshResult),
+                        'local_only' => true,
+                    ];
+                }
             }
 
             $fileName = $file->getClientOriginalName();
             $mimeType = $file->getMimeType();
             $fileSize = $file->getSize();
 
-            $tempPath = $file->store('temp');
-            $fullPath = storage_path('app/'.$tempPath);
+            $tempPath = $file->store('temp', 'local');
+            $fullPath = Storage::disk('local')->path($tempPath);
 
             $driveFile = new DriveFile;
             $driveFile->setName($fileName);
@@ -89,6 +162,8 @@ class GoogleDriveService
                     'data' => file_get_contents($fullPath),
                     'mimeType' => $mimeType,
                     'uploadType' => 'media',
+                    'fields' => 'id,webViewLink',
+                    'supportsAllDrives' => true,
                 ]
             );
 
@@ -98,7 +173,7 @@ class GoogleDriveService
             $this->service->permissions->create($result->getId(), $permission);
 
             unlink($fullPath);
-            Storage::delete($tempPath);
+            Storage::disk('local')->delete($tempPath);
 
             return [
                 'success' => true,
