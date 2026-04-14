@@ -22,7 +22,11 @@ class GoogleDriveService
     {
         $this->isConfigured = $this->checkConfiguration();
 
-        if ($this->isConfigured) {
+        if (! $this->isConfigured) {
+            return;
+        }
+
+        try {
             $this->client = new Client;
             $this->client->setClientId(config('services.google.client_id'));
             $this->client->setClientSecret(config('services.google.client_secret'));
@@ -33,11 +37,13 @@ class GoogleDriveService
             $this->client->setAccessType('offline');
 
             $accessToken = [
-                'access_token' => config('services.google.access_token'),
                 'refresh_token' => config('services.google.refresh_token'),
-                'expires_in' => 3600,
-                'created' => time(),
             ];
+
+            if (! empty(config('services.google.access_token'))) {
+                $accessToken['access_token'] = config('services.google.access_token');
+            }
+
             $this->client->setAccessToken($accessToken);
 
             if ($this->client->isAccessTokenExpired()) {
@@ -57,6 +63,9 @@ class GoogleDriveService
                     $this->isConfigured = false;
                 }
             }
+        } catch (\Exception $e) {
+            logger()->error('Google Drive initialization failed', ['message' => $e->getMessage()]);
+            $this->isConfigured = false;
         }
     }
 
@@ -64,7 +73,7 @@ class GoogleDriveService
     {
         return ! empty(config('services.google.client_id'))
             && ! empty(config('services.google.client_secret'))
-            && ! empty(config('services.google.access_token'))
+            && ! empty(config('services.google.refresh_token'))
             && ! empty(config('services.google.folder_id'));
     }
 
@@ -188,6 +197,7 @@ class GoogleDriveService
             return [
                 'success' => false,
                 'error' => 'Error al subir a Google Drive: '.$e->getMessage(),
+                'local_only' => true,
             ];
         }
     }
